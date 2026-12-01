@@ -634,7 +634,75 @@ const SEED = {
 };
 
 // Every demo step gets its illustration: img/steps/<recipe-id>-<step number>.svg
-SEED.recipes.forEach((r) => r.steps.forEach((s, i) => { s.media = s.media || `img/steps/${r.id}-${i + 1}.svg`; }));
+// The three first recipes use the drawn illustrations in img/steps/. All other recipes get an
+// illustration generated in the browser (emoji + step text), so the project stays small.
+const STEP_EMOJI = {
+  "apple-tart": ["🧊", "🍎", "🍬", "♨️"],
+  "beef-stew": ["🔪", "🥩", "🍅", "🥔"],
+  "berry-dessert": ["🍓", "🍨", "🫐", "🍯"],
+  "bolognese": ["🧊", "🍳", "🍅", "🍝"],
+  "borek": ["🧊", "🧀", "🥟", "♨️"],
+  "bread": ["🥣", "🤲", "⏲️", "🍞"],
+  "bulgur-pilaf": ["🧅", "🍅", "🌾", "🍚"],
+  "cabbage-rolls": ["🧊", "🥣", "🥬", "♨️"],
+  "cacik": ["🥒", "🧄", "🥄", "🫒"],
+  "calamari": ["🧊", "🥣", "🍤", "🍋"],
+  "chicken-corn-salad": ["🧊", "🍳", "🥬", "🥗"],
+  "chicken-soup": ["🧊", "🥕", "🍲", "🍜"],
+  "choc-pudding": ["🥣", "🥛", "🔥", "🍮"],
+  "chocolate-cake": ["🥚", "🍫", "🎂", "♨️"],
+  "eggplant-gratin": ["🍆", "🍳", "🥘", "🧀"],
+  "fries": ["🛢️", "🍟", "📄", "🧂"],
+  "green-lentil-salad": ["🫘", "🥕", "🥣", "🥗"],
+  "hummus": ["💧", "🧄", "🥣", "🫒"],
+  "lahmacun": ["🧊", "🥣", "🫓", "🔥"],
+  "lentil-soup": ["🥕", "🧈", "🍲", "🥣"],
+  "meatballs": ["🧊", "🧅", "🍡", "🍳"],
+  "mushroom-omelette": ["🍄", "🧈", "🥚", "🧀"],
+  "oatmeal": ["🥛", "🌾", "🍎", "🥣"],
+  "okra-stew": ["🧅", "🫒", "🌿", "🍋"],
+  "pancakes": ["🥣", "⏲️", "🥞", "🍯"],
+  "pastry-rolls": ["🧊", "🧀", "🥚", "♨️"],
+  "pea-rice": ["🧅", "🍚", "🫛", "🍽️"],
+  "pizza": ["🧊", "🍕", "🧀", "🔥"],
+  "rice-pudding": ["🍚", "🥛", "🥄", "🍮"],
+  "sea-bass": ["🧊", "🥔", "🐟", "♨️"],
+  "semolina-halva": ["🧈", "🥛", "🥄", "🌰"],
+  "shepherd-salad": ["🥒", "🔪", "🌿", "🥗"],
+  "shrimp-casserole": ["🧊", "🧈", "🍲", "🧀"],
+  "spinach-pie": ["🧊", "🧅", "🥟", "♨️"],
+  "stuffed-peppers": ["🧊", "🥣", "🫑", "♨️"],
+  "sucuk-egg": ["🔪", "🍳", "🥚", "🌱"],
+  "turkish-tea": ["♨️", "🍃", "⏲️", "🍵"],
+  "veg-saute": ["🧅", "🫒", "🥦", "🥘"],
+  "walnut-cookies": ["🧈", "🥣", "🍪", "🍯"],
+  "white-beans": ["💧", "🧅", "🫘", "🍲"],
+  "zucchini-fritters": ["🥒", "🥣", "🍳", "🍽️"],
+};
+
+function stepArt(n, emoji, text, dish) {
+  const x = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const lines = [];
+  let cur = "";
+  text.split(" ").forEach((w) => {
+    if ((cur + " " + w).trim().length > 38) { lines.push(cur); cur = w; } else { cur = (cur + " " + w).trim(); }
+  });
+  if (cur) lines.push(cur);
+  const tspans = lines.slice(0, 3).map((l, k) => `<tspan x="320" dy="${k ? 26 : 0}">${x(l)}</tspan>`).join("");
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360">` +
+    `<rect width="640" height="360" fill="#fdf6ec"/><rect y="292" width="640" height="68" fill="#c8a27a"/><rect y="292" width="640" height="8" fill="#b08860"/>` +
+    `<circle cx="44" cy="44" r="24" fill="#c2410c"/><text x="44" y="53" font-size="26" font-weight="700" text-anchor="middle" fill="#fff" font-family="system-ui, sans-serif">${n}</text>` +
+    `<text x="320" y="170" font-size="110" text-anchor="middle">${emoji}</text>` +
+    `<text x="320" y="228" font-size="20" text-anchor="middle" fill="#1f2328" font-family="system-ui, sans-serif">${tspans}</text>` +
+    `<text x="320" y="334" font-size="16" text-anchor="middle" fill="#fff" font-family="system-ui, sans-serif">${x(dish)}</text></svg>`;
+  return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+}
+
+SEED.recipes.forEach((r) => r.steps.forEach((s, i) => {
+  if (s.media) return;
+  const e = STEP_EMOJI[r.id];
+  s.media = e ? stepArt(i + 1, e[i], s.text, r.name) : `img/steps/${r.id}-${i + 1}.svg`;
+}));
 
 /** A fresh copy of the demo data. The starting quantities are recorded as the first purchase. */
 function freshState() {
@@ -645,7 +713,7 @@ function freshState() {
 }
 
 // Link of the user-test survey (Google Forms). Leave empty to hide the link in the header.
-const SURVEY_URL = "";
+const SURVEY_URL = "https://forms.gle/McT3auejDfYoDQ3m9";
 
 // Kitchen layout (drawn as SVG on the "Kitchen layout" screen). step = position in the kitchen flow.
 // Storage zones use the same ids as STORAGE_TYPES, so they list the ingredients stored there.
